@@ -232,7 +232,7 @@
       journal: [
         { id: 1, date: new Date().toLocaleDateString(), type: 'Manifestation', text: `I am welcoming ${year} with clarity, steady discipline, and peace of mind.` }
       ],
-      weeklyFocus: DAYS.map((d, i) => ({ day: d, focus: i < 5 ? 'Deep Work & Rituals' : 'Rest & Reset', note: '' }))
+      weeklyFocus: DAYS.map((d, i) => ({ day: d, focus: i < 5 ? 'Deep Work ' : 'Rest & Reset', note: '' }))
     });
 
     const applyDailyResetIfNeeded = (loaded, todayDayIdx) => {
@@ -979,7 +979,7 @@
                 </div>
 
                 <div className="card p-5">
-                  <p className="text-xs uppercase tracking-wider mb-2" style={{ color: 'var(--text-muted)' }}>Identity Statement</p>
+                  <p className="text-xs uppercase tracking-wider mb-2" style={{ color: 'var(--text-muted)' }}>My Thoughts 💭 </p>
                   <textarea
                     value={data.identityStatement}
                     onChange={(e) => setData(prev => ({ ...prev, identityStatement: e.target.value }))}
