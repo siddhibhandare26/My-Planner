@@ -576,4 +576,486 @@
               <div className="space-y-5">
                 <div className="card p-5 flex flex-col sm:flex-row items-center gap-6">
                   <div className="relative w-28 h-28 shrink-0 flex items-center justify-center">
-                    <svg className
+                    <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
+                      <circle cx="50" cy="50" r="42" fill="none" stroke="var(--surface-alt)" strokeWidth="8" />
+                      <circle
+                        cx="50" cy="50" r="42" fill="none" stroke="#C98A8B" strokeWidth="8" strokeLinecap="round"
+                        strokeDasharray="264" strokeDashoffset={264 - (264 * dailyStats.overallPct) / 100}
+                        style={{ transition: 'stroke-dashoffset 0.5s ease' }}
+                      />
+                    </svg>
+                    <div className="absolute text-center">
+                      <span className="font-serif-display text-3xl font-semibold">{dailyStats.overallPct}%</span>
+                      <p className="text-[10px]" style={{ color: 'var(--text-muted)' }}>TODAY</p>
+                    </div>
+                  </div>
+                  <div className="flex-1 w-full text-center sm:text-left">
+                    <h2 className="font-serif-display text-2xl font-medium mb-1">Daily Progress Tracker</h2>
+                    <p className="text-xs mb-4" style={{ color: 'var(--text-muted)' }}>
+                      {DAYS[todayDayIdx]} · {data.lastActiveDate} · Resets automatically every new day.
+                    </p>
+                    <div className="grid grid-cols-3 gap-2">
+                      <div className="rounded-xl p-2.5 text-center" style={{ background: 'var(--surface-alt)' }}>
+                        <p className="font-serif-display text-xl font-semibold">{dailyStats.prioDone}/{dailyStats.prioTotal}</p>
+                        <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>Priorities</p>
+                      </div>
+                      <div className="rounded-xl p-2.5 text-center" style={{ background: 'var(--surface-alt)' }}>
+                        <p className="font-serif-display text-xl font-semibold">{dailyStats.taskDone}/{dailyStats.taskTotal}</p>
+                        <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>Tasks</p>
+                      </div>
+                      <div className="rounded-xl p-2.5 text-center" style={{ background: 'var(--surface-alt)' }}>
+                        <p className="font-serif-display text-xl font-semibold">{dailyStats.habitDone}/{dailyStats.habitTotal}</p>
+                        <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>Habits</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Editable Priorities + Energy/Water/Sleep */}
+                <div className="grid md:grid-cols-2 gap-5">
+                  <div className="card p-5">
+                    <h3 className="font-serif-display text-xl mb-3">Today's Priorities</h3>
+                    <div className="space-y-2 mb-3">
+                      {data.todayPriorities.map(p => (
+                        <div key={p.id} className="flex items-center gap-2 p-2 rounded-xl border" style={{ borderColor: 'var(--border)', background: 'var(--surface-alt)' }}>
+                          <input
+                            type="checkbox" checked={p.done}
+                            onChange={() => setData(prev => ({ ...prev, todayPriorities: prev.todayPriorities.map(x => x.id === p.id ? { ...x, done: !x.done } : x) }))}
+                            className="w-4 h-4 accent-[#9E6B7B] cursor-pointer shrink-0"
+                          />
+                          <input
+                            value={p.text}
+                            onChange={(e) => setData(prev => ({ ...prev, todayPriorities: prev.todayPriorities.map(x => x.id === p.id ? { ...x, text: e.target.value } : x) }))}
+                            className={`flex-1 text-sm bg-transparent outline-none py-0.5 ${p.done ? 'line-through opacity-60' : ''}`}
+                          />
+                          <button
+                            onClick={() => setData(prev => ({ ...prev, todayPriorities: prev.todayPriorities.filter(x => x.id !== p.id) }))}
+                            className="text-xs px-1.5 opacity-60 hover:opacity-100"
+                            title="Delete priority"
+                          >×</button>
+                        </div>
+                      ))}
+                    </div>
+                    <form onSubmit={addPriority} className="flex gap-2">
+                      <input
+                        value={newPriorityText} onChange={e => setNewPriorityText(e.target.value)}
+                        placeholder="Add priority..."
+                        className="flex-1 text-xs px-3 py-2 rounded-xl border bg-transparent outline-none"
+                        style={{ borderColor: 'var(--border)' }}
+                      />
+                      <button type="submit" className="text-xs px-3.5 py-2 rounded-xl" style={{ background: 'var(--accent)', color: 'var(--accent-text)' }}>+ Add</button>
+                    </form>
+                  </div>
+
+                  <div className="card p-5 space-y-4">
+                    <div>
+                      <div className="flex justify-between items-center mb-1">
+                        <h3 className="font-serif-display text-xl">Today's Energy</h3>
+                        <span className="font-serif-display text-2xl font-semibold">{data.dailyEnergy[todayDayIdx]}%</span>
+                      </div>
+                      <input
+                        type="range" min="0" max="100" value={data.dailyEnergy[todayDayIdx]}
+                        onChange={(e) => {
+                          const val = Number(e.target.value);
+                          setData(prev => ({ ...prev, dailyEnergy: prev.dailyEnergy.map((v, i) => i === todayDayIdx ? val : v) }));
+                        }}
+                        className="w-full accent-[#C98A8B] cursor-pointer"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-3 pt-1">
+                      <div className="p-2.5 rounded-xl flex items-center justify-between" style={{ background: 'var(--surface-alt)' }}>
+                        <span className="text-xs">Water</span>
+                        <div className="flex items-center gap-1.5">
+                          <button onClick={() => setData(p => ({ ...p, waterGlasses: Math.max(0, (p.waterGlasses || 0) - 1) }))} className="w-5 h-5 rounded-full border text-xs">-</button>
+                          <span className="text-xs font-semibold w-6 text-center">{data.waterGlasses || 0}</span>
+                          <button onClick={() => setData(p => ({ ...p, waterGlasses: Math.min(20, (p.waterGlasses || 0) + 1) }))} className="w-5 h-5 rounded-full border text-xs">+</button>
+                        </div>
+                      </div>
+                      <div className="p-2.5 rounded-xl flex items-center justify-between" style={{ background: 'var(--surface-alt)' }}>
+                        <span className="text-xs">Sleep (hrs)</span>
+                        <input
+                          type="number" step="0.5" min="0" max="16"
+                          value={data.sleepHours ?? 0}
+                          onChange={(e) => setData(p => ({ ...p, sleepHours: Number(e.target.value) }))}
+                          className="w-12 text-xs font-semibold text-right bg-transparent outline-none"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Fully Editable Daily Task Organizer */}
+                <div className="card p-5">
+                  <h3 className="font-serif-display text-2xl mb-3">Daily Task Organizer</h3>
+                  <form onSubmit={addTask} className="flex flex-col sm:flex-row gap-2 mb-4">
+                    <input
+                      value={newTaskText} onChange={e => setNewTaskText(e.target.value)}
+                      placeholder="Add a task for today..."
+                      className="flex-1 text-sm px-3 py-2 rounded-xl border outline-none bg-transparent"
+                      style={{ borderColor: 'var(--border)' }}
+                    />
+                    <select
+                      value={newTaskArea} onChange={e => setNewTaskArea(e.target.value)}
+                      className="text-xs px-2.5 py-2 rounded-xl border bg-transparent outline-none"
+                      style={{ borderColor: 'var(--border)', color: 'var(--text)' }}
+                    >
+                      {LIFE_AREAS.map(a => <option key={a.id} value={a.id}>{a.id}</option>)}
+                    </select>
+                    <select
+                      value={newTaskPriority} onChange={e => setNewTaskPriority(e.target.value)}
+                      className="text-xs px-2.5 py-2 rounded-xl border bg-transparent outline-none"
+                      style={{ borderColor: 'var(--border)', color: 'var(--text)' }}
+                    >
+                      {['High', 'Medium', 'Low'].map(pr => <option key={pr} value={pr}>{pr}</option>)}
+                    </select>
+                    <button type="submit" className="px-4 py-2 rounded-xl text-xs font-medium" style={{ background: 'var(--accent)', color: 'var(--accent-text)' }}>
+                      + Add
+                    </button>
+                  </form>
+
+                  <div className="space-y-2">
+                    {data.tasks.map(t => (
+                      <div key={t.id} className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl border" style={{ borderColor: 'var(--border)', background: 'var(--surface-alt)' }}>
+                        <div className="flex items-center gap-2.5 flex-1 min-w-[160px]">
+                          <input
+                            type="checkbox" checked={t.done}
+                            onChange={() => setData(prev => ({ ...prev, tasks: prev.tasks.map(x => x.id === t.id ? { ...x, done: !x.done } : x) }))}
+                            className="w-4 h-4 accent-[#9CAF98] shrink-0"
+                          />
+                          <input
+                            value={t.text}
+                            onChange={(e) => setData(prev => ({ ...prev, tasks: prev.tasks.map(x => x.id === t.id ? { ...x, text: e.target.value } : x) }))}
+                            className={`flex-1 text-sm bg-transparent outline-none ${t.done ? 'line-through opacity-55' : ''}`}
+                          />
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <select
+                            value={t.priority}
+                            onChange={(e) => setData(prev => ({ ...prev, tasks: prev.tasks.map(x => x.id === t.id ? { ...x, priority: e.target.value } : x) }))}
+                            className="text-[10px] px-1.5 py-0.5 rounded-full border outline-none"
+                            style={{ background: 'var(--surface)', color: 'var(--text-muted)', borderColor: 'var(--border)' }}
+                          >
+                            {['High', 'Medium', 'Low'].map(pr => <option key={pr} value={pr}>{pr}</option>)}
+                          </select>
+                          <select
+                            value={t.area}
+                            onChange={(e) => setData(prev => ({ ...prev, tasks: prev.tasks.map(x => x.id === t.id ? { ...x, area: e.target.value } : x) }))}
+                            className="text-[10px] px-1.5 py-0.5 rounded-full text-white outline-none"
+                            style={{ background: LIFE_AREAS.find(a => a.id === t.area)?.color || '#C98A8B' }}
+                          >
+                            {LIFE_AREAS.map(a => <option key={a.id} value={a.id} className="text-black">{a.id}</option>)}
+                          </select>
+                          <button onClick={() => setData(prev => ({ ...prev, tasks: prev.tasks.filter(x => x.id !== t.id) }))} className="text-xs px-1.5 opacity-60 hover:opacity-100" title="Delete task">×</button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* WEEK */}
+            {activeTab === 'Week' && (
+              <div className="card p-5">
+                <h2 className="font-serif-display text-2xl mb-4">Weekly Focus Overview</h2>
+                <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  {data.weeklyFocus.map((item, idx) => (
+                    <div key={item.day} className="p-3.5 rounded-xl border" style={{ borderColor: 'var(--border)', background: idx === todayDayIdx ? 'var(--surface-alt)' : 'transparent' }}>
+                      <p className="text-xs font-semibold mb-1.5" style={{ color: 'var(--text-muted)' }}>{item.day}{idx === todayDayIdx ? ' · Today' : ''}</p>
+                      <input
+                        value={item.focus}
+                        onChange={(e) => setData(prev => ({ ...prev, weeklyFocus: prev.weeklyFocus.map((w, i) => i === idx ? { ...w, focus: e.target.value } : w) }))}
+                        className="w-full text-sm font-medium bg-transparent border-b outline-none pb-1 mb-2"
+                        style={{ borderColor: 'var(--border)' }}
+                      />
+                      <textarea
+                        value={item.note}
+                        onChange={(e) => setData(prev => ({ ...prev, weeklyFocus: prev.weeklyFocus.map((w, i) => i === idx ? { ...w, note: e.target.value } : w) }))}
+                        placeholder="Key task or note..."
+                        rows={2}
+                        className="w-full text-xs bg-transparent outline-none resize-none"
+                        style={{ color: 'var(--text-muted)' }}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* HABITS (Add, Rename, Remove) */}
+            {activeTab === 'Habits' && (
+              <div className="space-y-5">
+                <div className="grid sm:grid-cols-2 gap-5">
+                  <div className="card p-5 flex items-center justify-between">
+                    <div>
+                      <p className="text-xs uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>Habits This Week</p>
+                      <p className="font-serif-display text-4xl font-semibold">{weeklyHabitPct}%</p>
+                      <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>{weeklyHabitPct >= 70 ? 'Beautiful momentum' : 'Keep building gently'}</p>
+                    </div>
+                    <div className="w-20 h-20 rounded-full flex items-center justify-center border-4 font-serif-display text-xl" style={{ borderColor: '#C98A8B' }}>
+                      {weeklyHabitPct}%
+                    </div>
+                  </div>
+
+                  <div className="card p-5">
+                    <div className="flex justify-between items-center mb-3">
+                      <p className="text-xs uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>Weekly Energy</p>
+                      <span className="font-serif-display text-2xl font-semibold">{avgEnergy}% avg</span>
+                    </div>
+                    <div className="flex items-end justify-between gap-2 h-20">
+                      {data.dailyEnergy.map((val, i) => (
+                        <div key={i} className="flex-1 flex flex-col items-center gap-1 h-full justify-end">
+                          <div className="w-full rounded-t-lg transition-all" style={{ height: `${val}%`, background: 'linear-gradient(to top, #D4AF7A, #C98A8B)' }} />
+                          <span className="text-[10px]" style={{ color: 'var(--text-muted)' }}>{DAYS[i]}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="card p-5 overflow-x-auto">
+                  <div className="flex flex-wrap justify-between items-center gap-2 mb-4">
+                    <h3 className="font-serif-display text-2xl">Weekly Habit Tracker</h3>
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        if (!newHabitName.trim()) return;
+                        setData(prev => ({ ...prev, habits: [...prev.habits, { id: Date.now(), name: newHabitName.trim(), area: 'Other', days: Array(7).fill(false) }] }));
+                        setNewHabitName('');
+                      }}
+                      className="flex gap-1.5"
+                    >
+                      <input value={newHabitName} onChange={e => setNewHabitName(e.target.value)} placeholder="New habit..." className="text-xs px-3 py-1.5 rounded-full border bg-transparent outline-none" style={{ borderColor: 'var(--border)' }} />
+                      <button type="submit" className="text-xs px-3 py-1.5 rounded-full" style={{ background: 'var(--accent)', color: 'var(--accent-text)' }}>+ Add</button>
+                    </form>
+                  </div>
+                  <p className="text-[11px] mb-3" style={{ color: 'var(--text-muted)' }}>Tap any habit name below to rename it directly.</p>
+                  <table className="w-full text-sm min-w-[460px]">
+                    <thead>
+                      <tr className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                        <th className="text-left pb-2">Habit</th>
+                        {DAYS.map(d => <th key={d} className="pb-2 font-medium">{d}</th>)}
+                        <th className="pb-2"></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.habits.map(h => (
+                        <tr key={h.id} className="border-t" style={{ borderColor: 'var(--border)' }}>
+                          <td className="py-2 pr-2">
+                            <input
+                              value={h.name}
+                              onChange={(e) => setData(prev => ({ ...prev, habits: prev.habits.map(x => x.id === h.id ? { ...x, name: e.target.value } : x) }))}
+                              className="w-full font-medium bg-transparent outline-none border-b border-transparent focus:border-[var(--border)] py-0.5"
+                            />
+                          </td>
+                          {h.days.map((done, i) => (
+                            <td key={i} className="py-2.5 text-center">
+                              <button
+                                onClick={() => toggleHabitDay(h.id, i)}
+                                className="w-6 h-6 rounded-full border transition-all"
+                                style={{ background: done ? '#C98A8B' : 'transparent', borderColor: done ? '#C98A8B' : 'var(--border)', color: '#fff', fontSize: '11px' }}
+                              >
+                                {done ? '✓' : ''}
+                              </button>
+                            </td>
+                          ))}
+                          <td className="py-2.5 text-right">
+                            <button onClick={() => setData(prev => ({ ...prev, habits: prev.habits.filter(x => x.id !== h.id) }))} className="text-xs opacity-50 hover:opacity-100" title="Delete habit">×</button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {/* GOALS */}
+            {activeTab === 'Goals' && (
+              <div className="space-y-5">
+                <div className="card p-5">
+                  <h2 className="font-serif-display text-2xl mb-3">My {selectedYear} Goals</h2>
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (!newGoalTitle.trim()) return;
+                      setData(prev => ({ ...prev, goals: [...prev.goals, { id: Date.now(), title: newGoalTitle.trim(), area: newGoalArea, progress: 0 }] }));
+                      setNewGoalTitle('');
+                    }}
+                    className="flex flex-col sm:flex-row gap-2 mb-5"
+                  >
+                    <input value={newGoalTitle} onChange={e => setNewGoalTitle(e.target.value)} placeholder="Add a new goal..." className="flex-1 text-sm px-3 py-2 rounded-xl border bg-transparent outline-none" style={{ borderColor: 'var(--border)' }} />
+                    <select value={newGoalArea} onChange={e => setNewGoalArea(e.target.value)} className="text-xs px-3 py-2 rounded-xl border bg-transparent outline-none" style={{ borderColor: 'var(--border)', color: 'var(--text)' }}>
+                      {LIFE_AREAS.map(a => <option key={a.id} value={a.id}>{a.id}</option>)}
+                    </select>
+                    <button type="submit" className="text-xs px-4 py-2 rounded-xl" style={{ background: 'var(--accent)', color: 'var(--accent-text)' }}>Add Goal</button>
+                  </form>
+
+                  <div className="space-y-4">
+                    {data.goals.map(g => {
+                      const col = LIFE_AREAS.find(a => a.id === g.area)?.color || '#C98A8B';
+                      return (
+                        <div key={g.id} className="p-3.5 rounded-xl border" style={{ borderColor: 'var(--border)' }}>
+                          <div className="flex justify-between items-center gap-2 mb-1">
+                            <div className="flex items-center gap-2 flex-1">
+                              <span className="text-[10px] px-2 py-0.5 rounded-full text-white shrink-0" style={{ background: col }}>{g.area}</span>
+                              <input
+                                value={g.title}
+                                onChange={(e) => setData(prev => ({ ...prev, goals: prev.goals.map(x => x.id === g.id ? { ...x, title: e.target.value } : x) }))}
+                                className="flex-1 text-sm font-medium bg-transparent outline-none"
+                              />
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <span className="font-serif-display text-lg font-semibold">{g.progress}%</span>
+                              <button onClick={() => setData(prev => ({ ...prev, goals: prev.goals.filter(x => x.id !== g.id) }))} className="text-xs opacity-50 hover:opacity-100">×</button>
+                            </div>
+                          </div>
+                          <input
+                            type="range" min="0" max="100" value={g.progress}
+                            onChange={(e) => setData(prev => ({ ...prev, goals: prev.goals.map(x => x.id === g.id ? { ...x, progress: Number(e.target.value) } : x) }))}
+                            className="w-full cursor-pointer" style={{ accentColor: col }}
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="card p-5">
+                  <h3 className="font-serif-display text-xl mb-3">How {selectedYear} Feels</h3>
+                  <div className="flex flex-wrap gap-2">
+                    {data.feelings.map(f => {
+                      const active = data.activeFeelings.includes(f);
+                      return (
+                        <button
+                          key={f}
+                          onClick={() => setData(prev => ({ ...prev, activeFeelings: active ? prev.activeFeelings.filter(x => x !== f) : [...prev.activeFeelings, f] }))}
+                          className="px-3.5 py-1.5 rounded-full text-xs italic font-serif-display border transition-all"
+                          style={{ background: active ? 'var(--accent)' : 'transparent', color: active ? 'var(--accent-text)' : 'var(--text)', borderColor: 'var(--border)' }}
+                        >
+                          {f}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* VISION */}
+            {activeTab === 'Vision' && (
+              <div className="space-y-5">
+                <div className="card p-5">
+                  <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
+                    <h2 className="font-serif-display text-2xl">My Vision Board</h2>
+                    <div className="flex flex-wrap gap-2 items-center">
+                      <input value={visionTitle} onChange={e => setVisionTitle(e.target.value)} placeholder="Caption..." className="text-xs px-2.5 py-1.5 rounded-full border bg-transparent outline-none w-28" style={{ borderColor: 'var(--border)' }} />
+                      <select value={visionArea} onChange={e => setVisionArea(e.target.value)} className="text-xs px-2 py-1.5 rounded-full border bg-transparent outline-none" style={{ borderColor: 'var(--border)', color: 'var(--text)' }}>
+                        {LIFE_AREAS.map(a => <option key={a.id} value={a.id}>{a.id}</option>)}
+                      </select>
+                      <label className="text-xs px-3 py-1.5 rounded-full cursor-pointer" style={{ background: 'var(--accent)', color: 'var(--accent-text)' }}>
+                        + Upload Photo
+                        <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
+                      </label>
+                    </div>
+                  </div>
+
+                  <div className="flex gap-1.5 overflow-x-auto hide-scroll mb-4">
+                    {['All', ...LIFE_AREAS.map(a => a.id)].map(cat => (
+                      <button
+                        key={cat} onClick={() => setVisionFilter(cat)}
+                        className="text-xs px-3 py-1 rounded-full border whitespace-nowrap"
+                        style={{ background: visionFilter === cat ? 'var(--surface-alt)' : 'transparent', borderColor: 'var(--border)' }}
+                      >
+                        {cat}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                    {data.visionItems.filter(v => visionFilter === 'All' || v.area === visionFilter).map(v => (
+                      <div key={v.id} className="relative rounded-2xl overflow-hidden aspect-[4/5] group border" style={{ borderColor: 'var(--border)' }}>
+                        <img src={v.img} alt={v.title} className="w-full h-full object-cover" />
+                        <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/70 to-transparent text-white">
+                          <p className="font-serif-display text-lg leading-tight">{v.title}</p>
+                          <p className="text-[10px] opacity-80">{v.area}</p>
+                        </div>
+                        <button
+                          onClick={() => setData(prev => ({ ...prev, visionItems: prev.visionItems.filter(x => x.id !== v.id) }))}
+                          className="absolute top-2 right-2 w-6 h-6 rounded-full bg-black/60 text-white text-xs"
+                        >×</button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="card p-5">
+                  <p className="text-xs uppercase tracking-wider mb-2" style={{ color: 'var(--text-muted)' }}>Identity Statement</p>
+                  <textarea
+                    value={data.identityStatement}
+                    onChange={(e) => setData(prev => ({ ...prev, identityStatement: e.target.value }))}
+                    rows={2}
+                    className="w-full font-serif-display italic text-xl bg-transparent outline-none resize-none"
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* JOURNAL */}
+            {activeTab === 'Journal' && (
+              <div className="card p-5 space-y-4">
+                <h2 className="font-serif-display text-2xl">Journal & Manifestations</h2>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!newJournalText.trim()) return;
+                    setData(prev => ({ ...prev, journal: [{ id: Date.now(), date: new Date().toLocaleString(), type: newJournalType, text: newJournalText.trim() }, ...prev.journal] }));
+                    setNewJournalText('');
+                  }}
+                  className="space-y-2.5"
+                >
+                  <div className="flex gap-2 flex-wrap">
+                    {['Daily Reflection', 'Manifestation', 'Monthly Review'].map(type => (
+                      <button
+                        key={type} type="button" onClick={() => setNewJournalType(type)}
+                        className="text-xs px-3 py-1 rounded-full border"
+                        style={{ background: newJournalType === type ? 'var(--accent)' : 'transparent', color: newJournalType === type ? 'var(--accent-text)' : 'var(--text)', borderColor: 'var(--border)' }}
+                      >
+                        {type}
+                      </button>
+                    ))}
+                  </div>
+                  <textarea
+                    value={newJournalText} onChange={e => setNewJournalText(e.target.value)}
+                    placeholder="Write your thoughts, gratitude, or intentions..."
+                    rows={3}
+                    className="w-full text-sm p-3 rounded-xl border bg-transparent outline-none resize-none"
+                    style={{ borderColor: 'var(--border)' }}
+                  />
+                  <button type="submit" className="text-xs px-4 py-2 rounded-full" style={{ background: 'var(--accent)', color: 'var(--accent-text)' }}>
+                    Save Entry
+                  </button>
+                </form>
+
+                <div className="space-y-3 pt-2">
+                  {data.journal.map(entry => (
+                    <div key={entry.id} className="p-4 rounded-xl border" style={{ borderColor: 'var(--border)', background: 'var(--surface-alt)' }}>
+                      <div className="flex justify-between items-center text-[11px] mb-1.5" style={{ color: 'var(--text-muted)' }}>
+                        <span className="font-medium">{entry.type} · {entry.date}</span>
+                        <button onClick={() => setData(prev => ({ ...prev, journal: prev.journal.filter(x => x.id !== entry.id) }))} className="hover:opacity-100">×</button>
+                      </div>
+                      <p className="text-sm whitespace-pre-wrap">{entry.text}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </main>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
