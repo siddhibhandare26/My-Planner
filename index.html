@@ -236,22 +236,31 @@
       weeklyFocus: DAYS.map((d, i) => ({ day: d, focus: i < 5 ? 'Deep Work' : 'Rest & Reset', note: '' }))
     });
 
+    const cleanLegacyLabels = (loaded) => ({
+      ...loaded,
+      weeklyFocus: (loaded.weeklyFocus || []).map(item => ({
+        ...item,
+        focus: typeof item.focus === 'string' ? item.focus.replace(' & Rituals', '') : item.focus
+      }))
+    });
+
     const applyDailyResetIfNeeded = (loaded, todayDayIdx) => {
+      const cleaned = cleanLegacyLabels(loaded);
       const todayKey = getLocalDateKey();
-      if (loaded.lastActiveDate === todayKey) return loaded;
+      if (cleaned.lastActiveDate === todayKey) return cleaned;
       return {
-        ...loaded,
+        ...cleaned,
         lastActiveDate: todayKey,
         waterGlasses: 0,
         sleepHours: 0,
-        customTrackers: (loaded.customTrackers || []).map(c => ({ ...c, value: 0 })),
-        todayPriorities: (loaded.todayPriorities || []).map(p => ({ ...p, done: false })),
-        tasks: (loaded.tasks || []).map(t => ({ ...t, done: false })),
-        habits: (loaded.habits || []).map(h => ({
+        customTrackers: (cleaned.customTrackers || []).map(c => ({ ...c, value: 0 })),
+        todayPriorities: (cleaned.todayPriorities || []).map(p => ({ ...p, done: false })),
+        tasks: (cleaned.tasks || []).map(t => ({ ...t, done: false })),
+        habits: (cleaned.habits || []).map(h => ({
           ...h,
           days: h.days.map((d, i) => (i === todayDayIdx ? false : d))
         })),
-        dailyEnergy: (loaded.dailyEnergy || [0, 0, 0, 0, 0, 0, 0]).map((v, i) => (i === todayDayIdx ? 0 : v))
+        dailyEnergy: (cleaned.dailyEnergy || [0, 0, 0, 0, 0, 0, 0]).map((v, i) => (i === todayDayIdx ? 0 : v))
       };
     };
 
@@ -324,7 +333,7 @@
         reader.onload = () => {
           try {
             const parsed = JSON.parse(reader.result);
-            setData({ ...createDefaultData(selectedYear), ...parsed });
+            setData(cleanLegacyLabels({ ...createDefaultData(selectedYear), ...parsed }));
             alert('Backup restored!');
           } catch {
             alert('Could not read that backup file.');
