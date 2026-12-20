@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#FBF9F6" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Masterplan — Lifelong Life Planner</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- React & Babel -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    :root {
+      --bg: #FBF9F6;
+      --surface: #FFFFFF;
+      --surface-alt: #F4EFE9;
+      --border: #EBE5DD;
+      --text: #2C2623;
+      --text-muted: #7C726A;
+      --accent: #2C2623;
+      --accent-text: #FFFFFF;
+      --aura-1: rgba(212, 175, 122, 0.35);
+      --aura-2: rgba(201, 138, 139, 0.18);
+    }
+
+    [data-theme="espresso"] {
+      --bg: #181513;
+      --surface: #231F1C;
+      --surface-alt: #2C2623;
+      --border: #3A332E;
+      --text: #F5EFE8;
+      --text-muted: #A99F95;
+      --accent: #D4AF7A;
+      --accent-text: #181513;
+      --aura-1: rgba(212, 175, 122, 0.25);
+      --aura-2: rgba(158, 107, 123, 0.20);
+    }
+
+    [data-theme="sage"] {
+      --bg: #F4F7F4;
+      --surface: #FFFFFF;
+      --surface-alt: #E7EEE8;
+      --border: #D5E0D6;
+      --text: #232E26;
+      --text-muted: #607064;
+      --accent: #3F5A46;
+      --accent-text: #FFFFFF;
+      --aura-1: rgba(156, 175, 152, 0.38);
+      --aura-2: rgba(212, 175, 122, 0.18);
+    }
+
+    [data-theme="rose"] {
+      --bg: #FCF6F6;
+      --surface: #FFFFFF;
+      --surface-alt: #F6E9EA;
+      --border: #EAD6D8;
+      --text: #322124;
+      --text-muted: #7E6266;
+      --accent: #9E6B7B;
+      --accent-text: #FFFFFF;
+      --aura-1: rgba(201, 138, 139, 0.32);
+      --aura-2: rgba(184, 166, 201, 0.24);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: 'DM Sans', sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      transition: background-color 0.35s ease, color 0.35s ease;
+    }
+    .font-serif-display { font-family: 'Cormorant Garamond', Georgia, serif; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 1.25rem;
+      transition: background-color 0.35s ease, border-color 0.35s ease;
+    }
+    .aura-ring {
+      background: radial-gradient(circle, var(--aura-1) 0%, var(--aura-2) 45%, transparent 72%);
+      animation: pulseAura 7s ease-in-out infinite;
+    }
+    @keyframes pulseAura {
+      0%, 100% { transform: scale(1); opacity: 0.9; }
+      50% { transform: scale(1.06); opacity: 1; }
+    }
+    .fade-in { animation: fadeIn 0.35s ease; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .hide-scroll::-webkit-scrollbar { display: none; }
+    .hide-scroll { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo } = React;
+
+    const LIFE_AREAS = [
+      { id: 'Career', color: '#C98A8B' },
+      { id: 'Health & Wellness', color: '#9CAF98' },
+      { id: 'Love', color: '#9E6B7B' },
+      { id: 'Identity & Environments', color: '#B8A6C9' },
+      { id: 'Other', color: '#D4AF7A' }
+    ];
+
+    const THEMES = [
+      { id: 'linen', label: 'Linen', dot: '#D4AF7A' },
+      { id: 'espresso', label: 'Espresso', dot: '#2C2623' },
+      { id: 'sage', label: 'Sage', dot: '#9CAF98' },
+      { id: 'rose', label: 'Blush', dot: '#C98A8B' }
+    ];
+
+    const TABS = ['Overview', 'Today', 'Week', 'Habits', 'Goals', 'Vision', 'Journal'];
+    const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+    const createDefaultData = (year) => ({
+      year,
+      identityStatement: `A calm, focused version of myself in ${year} who honors daily rituals and creates meaningful work.`,
+      habits: [
+        { id: 1, name: 'Morning hydration & sunlight', area: 'Health & Wellness', days: [true, true, true, true, true, false, true] },
+        { id: 2, name: 'Deep focus work (90 min)', area: 'Career', days: [true, true, false, true, true, false, false] },
+        { id: 3, name: 'Evening walk or movement', area: 'Health & Wellness', days: [true, false, true, true, true, true, true] },
+        { id: 4, name: 'Read or learn 20 minutes', area: 'Identity & Environments', days: [true, true, true, false, true, true, false] },
+        { id: 5, name: 'Gratitude & connection note', area: 'Love', days: [true, true, true, true, false, true, true] }
+      ],
+      dailyEnergy: [78, 86, 72, 80, 74, 88, 82],
+      waterGlasses: 4,
+      sleepHours: 7.5,
+      todayPriorities: [
+        { id: 1, text: 'Complete my #1 meaningful milestone', done: false },
+        { id: 2, text: 'Move my body for 30+ minutes', done: true },
+        { id: 3, text: 'Reset workspace before evening', done: false }
+      ],
+      tasks: [
+        { id: 1, text: 'Review weekly goals & calendar', area: 'Career', priority: 'High', done: true },
+        { id: 2, text: 'Plan nourishing meals for tomorrow', area: 'Health & Wellness', priority: 'Medium', done: false },
+        { id: 3, text: 'Send a thoughtful check-in message', area: 'Love', priority: 'Low', done: false }
+      ],
+      goals: [
+        { id: 1, title: 'Build a standout portfolio & career skills', area: 'Career', progress: 45 },
+        { id: 2, title: 'Maintain a consistent 4x/week fitness routine', area: 'Health & Wellness', progress: 60 },
+        { id: 3, title: 'Nurture deep, supportive friendships & family bonds', area: 'Love', progress: 70 },
+        { id: 4, title: 'Design a calm, inspiring living & study space', area: 'Identity & Environments', progress: 50 }
+      ],
+      feelings: ['radiant', 'calm', 'grounded', 'inspired', 'focused', 'abundant', 'proud', 'playful'],
+      activeFeelings: ['calm', 'focused', 'inspired'],
+      visionItems: [
+        { id: 1, area: 'Career', title: 'Focused Momentum', img: 'https://images.unsplash.com/photo-1499750310107-5fef28a66643?auto=format&fit=crop&w=600&q=80' },
+        { id: 2, area: 'Health & Wellness', title: 'Calm Rituals', img: 'https://images.unsplash.com/photo-1545205597-3d9d02c29597?auto=format&fit=crop&w=600&q=80' },
+        { id: 3, area: 'Identity & Environments', title: 'Warm Spaces', img: 'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=600&q=80' },
+        { id: 4, area: 'Love', title: 'Golden Evenings', img: 'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=600&q=80' }
+      ],
+      journal: [
+        { id: 1, date: new Date().toLocaleDateString(), type: 'Manifestation', text: `I am welcoming ${year} with clarity, steady discipline, and peace of mind.` }
+      ],
+      weeklyFocus: DAYS.map((d, i) => ({ day: d, focus: i < 5 ? 'Deep Work & Rituals' : 'Rest & Reset', note: '' }))
+    });
+
+    function App() {
+      const currentPhoneYear = new Date().getFullYear();
+      const [selectedYear, setSelectedYear] = useState(currentPhoneYear);
+      const [activeTab, setActiveTab] = useState('Overview');
+      const [theme, setTheme] = useState(() => localStorage.getItem('mp_theme') || 'linen');
+      const [showThemeMenu, setShowThemeMenu] = useState(false);
+
+      const storageKey = `mp_data_${selectedYear}`;
+      const [data, setData] = useState(() => {
+        try {
+          const saved = localStorage.getItem(`mp_data_${currentPhoneYear}`);
+          return saved ? { ...createDefaultData(currentPhoneYear), ...JSON.parse(saved) } : createDefaultData(currentPhoneYear);
+        } catch {
+          return createDefaultData(currentPhoneYear);
+        }
+      });
+
+      // Reload data when user switches year
+      useEffect(() => {
+        try {
+          const saved = localStorage.getItem(storageKey);
+          setData(saved ? { ...createDefaultData(selectedYear), ...JSON.parse(saved) } : createDefaultData(selectedYear));
+        } catch {
+          setData(createDefaultData(selectedYear));
+        }
+      }, [selectedYear]);
+
+      // Auto-save data per year
+      useEffect(() => {
+        try { localStorage.setItem(storageKey, JSON.stringify(data)); } catch {}
+      }, [data, storageKey]);
+
+      // Apply & save theme
+      useEffect(() => {
+        document.documentElement.setAttribute('data-theme', theme);
+        localStorage.setItem('mp_theme', theme);
+      }, [theme]);
+
+      const todayDayIdx = (new Date().getDay() + 6) % 7; // Mon=0 .. Sun=6
+
+      // Export backup JSON
+      const exportBackup = () => {
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `masterplan-${selectedYear}-backup.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        setShowThemeMenu(false);
+      };
+
+      // Import backup JSON
+      const importBackup = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            setData({ ...createDefaultData(selectedYear), ...parsed });
+            alert('Backup restored!');
+          } catch {
+            alert('Could not read that backup file.');
+          }
+          setShowThemeMenu(false);
+        };
+        reader.readAsText(file);
+      };
+
+      // Daily All-Progress Tracker calculations
+      const dailyStats = useMemo(() => {
+        const prioTotal = data.todayPriorities.length || 1;
+        const prioDone = data.todayPriorities.filter(p => p.done).length;
+        const taskTotal = data.tasks.length || 1;
+        const taskDone = data.tasks.filter(t => t.done).length;
+        const habitTotal = data.habits.length || 1;
+        const habitDone = data.habits.filter(h => h.days[todayDayIdx]).length;
+
+        const overallPct = Math.round(((prioDone / prioTotal) + (taskDone / taskTotal) + (habitDone / habitTotal)) / 3 * 100);
+        return { prioDone, prioTotal: data.todayPriorities.length, taskDone, taskTotal: data.tasks.length, habitDone, habitTotal: data.habits.length, overallPct };
+      }, [data, todayDayIdx]);
+
+      const weeklyHabitPct = useMemo(() => {
+        const total = data.habits.length * 7;
+        if (!total) return 0;
+        const done = data.habits.reduce((acc, h) => acc + h.days.filter(Boolean).length, 0);
+        return Math.round((done / total) * 100);
+      }, [data.habits]);
+
+      const avgEnergy = useMemo(() => {
+        if (!data.dailyEnergy.length) return 0;
+        return Math.round(data.dailyEnergy.reduce((a, b) => a + b, 0) / data.dailyEnergy.length);
+      }, [data.dailyEnergy]);
+
+      // Quick inputs
+      const [newTaskText, setNewTaskText] = useState('');
+      const [newTaskArea, setNewTaskArea] = useState('Career');
+      const [newTaskPriority, setNewTaskPriority] = useState('Medium');
+      const [newHabitName, setNewHabitName] = useState('');
+      const [newGoalTitle, setNewGoalTitle] = useState('');
+      const [newGoalArea, setNewGoalArea] = useState('Career');
+      const [newJournalText, setNewJournalText] = useState('');
+      const [newJournalType, setNewJournalType] = useState('Daily Reflection');
+      const [visionFilter, setVisionFilter] = useState('All');
+      const [visionTitle, setVisionTitle] = useState('');
+      const [visionArea, setVisionArea] = useState('Career');
+
+      const toggleHabitDay = (habitId, dayIdx) => {
+        setData(prev => ({
+          ...prev,
+          habits: prev.habits.map(h => h.id === habitId ? { ...h, days: h.days.map((d, i) => i === dayIdx ? !d : d) } : h)
+        }));
+      };
+
+      const addTask = (e) => {
+        e.preventDefault();
+        if (!newTaskText.trim()) return;
+        setData(prev => ({
+          ...prev,
+          tasks: [{ id: Date.now(), text: newTaskText.trim(), area: newTaskArea, priority: newTaskPriority, done: false }, ...prev.tasks]
+        }));
+        setNewTaskText('');
+      };
+
+      const handleImageUpload = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          setData(prev => ({
+            ...prev,
+            visionItems: [{ id: Date.now(), area: visionArea, title: visionTitle || 'My Vision', img: reader.result }, ...prev.visionItems]
+          }));
+          setVisionTitle('');
+        };
+        reader.readAsDataURL(file);
+      };
+
+      return (
+        <div className="min-h-screen flex flex-col">
+          {/* Top Navigation */}
+          <header className="sticky top-0 z-30 backdrop-blur-md border-b" style={{ backgroundColor: 'color-mix(in srgb, var(--bg) 88%, transparent)', borderColor: 'var(--border)' }}>
+            <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="font-serif-display text-xl font-semibold tracking-wide">Masterplan</span>
+                <select
+                  value={selectedYear}
+                  onChange={(e) => setSelectedYear(Number(e.target.value))}
+                  className="text-xs px-2 py-1 rounded-full border outline-none cursor-pointer"
+                  style={{ background: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--text)' }}
+                >
+                  {[currentPhoneYear - 1, currentPhoneYear, currentPhoneYear + 1, currentPhoneYear + 2].map(y => (
+                    <option key={y} value={y}>{y}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="relative">
+                <button
+                  onClick={() => setShowThemeMenu(!showThemeMenu)}
+                  className="text-xs px-3 py-1.5 rounded-full border flex items-center gap-1.5"
+                  style={{ background: 'var(--surface)', borderColor: 'var(--border)' }}
+                >
+                  <span className="w-2.5 h-2.5 rounded-full" style={{ background: THEMES.find(t => t.id === theme)?.dot }} />
+                  Theme & Backup
+                </button>
+                {showThemeMenu && (
+                  <div className="absolute right-0 mt-2 p-2 card shadow-lg w-44 z-40 space-y-1">
+                    <p className="text-[10px] uppercase tracking-wider px-2 pt-1 pb-0.5" style={{ color: 'var(--text-muted)' }}>App Theme</p>
+                    {THEMES.map(t => (
+                      <button
+                        key={t.id}
+                        onClick={() => { setTheme(t.id); setShowThemeMenu(false); }}
+                        className="w-full text-left text-xs px-2.5 py-2 rounded-lg flex items-center gap-2 hover:opacity-80"
+                        style={{ background: theme === t.id ? 'var(--surface-alt)' : 'transparent' }}
+                      >
+                        <span className="w-3 h-3 rounded-full border" style={{ background: t.dot, borderColor: 'var(--border)' }} />
+                        {t.label}
+                      </button>
+                    ))}
+                    <div className="border-t my-1" style={{ borderColor: 'var(--border)' }} />
+                    <p className="text-[10px] uppercase tracking-wider px-2 pt-0.5" style={{ color: 'var(--text-muted)' }}>Data Backup</p>
+                    <button onClick={exportBackup} className="w-full text-left text-xs px-2.5 py-1.5 rounded-lg hover:opacity-80">
+                      Export JSON
+                    </button>
+                    <label className="block w-full text-left text-xs px-2.5 py-1.5 rounded-lg hover:opacity-80 cursor-pointer">
+                      Import JSON
+                      <input type="file" accept="application/json" onChange={importBackup} className="hidden" />
+                    </label>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Pill Tab Bar */}
+            <nav className="max-w-5xl mx-auto px-4 pb-3 flex gap-1.5 overflow-x-auto hide-scroll">
+              {TABS.map(tab => (
+                <button
+                  key={tab}
+                  onClick={() => setActiveTab(tab)}
+                  className="px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all"
+                  style={{
+                    backgroundColor: activeTab === tab ? 'var(--accent)' : 'var(--surface)',
+                    color: activeTab === tab ? 'var(--accent-text)' : 'var(--text-muted)',
+                    border: `1px solid ${activeTab === tab ? 'var(--accent)' : 'var(--border)'}`
+                  }}
+                >
+                  {tab}
+                </button>
+              ))}
+            </nav>
+          </header>
+
+          {/* Main Content */}
+          <main className="flex-1 max-w-5xl w-full mx-auto px-4 py-6 fade-in">
+            {/* OVERVIEW */}
+            {activeTab === 'Overview' && (
+              <div className="min-h-[72vh] flex flex-col items-center justify-center relative text-center py-8">
+                <div className="w-72 h-72 sm:w-96 sm:h-96 rounded-full aura-ring absolute pointer-events-none" />
+                <div className="relative z-10 flex flex-col items-center">
+                  <p className="text-xs uppercase tracking-[0.3em] mb-2" style={{ color: 'var(--text-muted)' }}>Your</p>
+                  <h1 className="font-serif-display text-6xl sm:text-8xl font-normal leading-none mb-2">{selectedYear}</h1>
+                  <p className="font-serif-display italic text-2xl sm:text-3xl mb-8" style={{ color: 'var(--text-muted)' }}>Masterplan</p>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-w-md w-full px-2">
+                    {[
+                      { label: 'Daily Progress', tab: 'Today' },
+                      { label: 'Weekly Plan', tab: 'Week' },
+                      { label: 'Habits', tab: 'Habits' },
+                      { label: 'Goals', tab: 'Goals' },
+                      { label: 'Vision Board', tab: 'Vision' },
+                      { label: 'Journal', tab: 'Journal' }
+                    ].map(item => (
+                      <button
+                        key={item.label}
+                        onClick={() => setActiveTab(item.tab)}
+                        className="card px-4 py-2.5 text-xs font-medium hover:scale-[1.03] transition-transform"
+                      >
+                        {item.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* TODAY */}
+            {activeTab === 'Today' && (
+              <div className="space-y-5">
+                {/* All-Progress Tracker Card */}
+                <div className="card p-5 flex flex-col sm:flex-row items-center gap-6">
+                  <div className="relative w-28 h-28 shrink-0 flex items-center justify-center">
+                    <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
+                      <circle cx="50" cy="50" r="42" fill="none" stroke="var(--surface-alt)" strokeWidth="8" />
+                      <circle
+                        cx="50" cy="50" r="42" fill="none" stroke="#C98A8B" strokeWidth="8" strokeLinecap="round"
+                        strokeDasharray="264" strokeDashoffset={264 - (264 * dailyStats.overallPct) / 100}
+                        style={{ transition: 'stroke-dashoffset 0.5s ease' }}
+                      />
+                    </svg>
+                    <div className="absolute text-center">
+                      <span className="font-serif-display text-3xl font-semibold">{dailyStats.overallPct}%</span>
+                      <p className="text-[10px]" style={{ color: 'var(--text-muted)' }}>TODAY</p>
+                    </div>
+                  </div>
+                  <div className="flex-1 w-full text-center sm:text-left">
+                    <h2 className="font-serif-display text-2xl font-medium mb-1">Daily Progress Tracker</h2>
+                    <p className="text-xs mb-4" style={{ color: 'var(--text-muted)' }}>
+                      {DAYS[todayDayIdx]} · Combines your priorities, tasks, and habits in real time.
+                    </p>
+                    <div className="grid grid-cols-3 gap-2">
+                      <div className="rounded-xl p-2.5 text-center" style={{ background: 'var(--surface-alt)' }}>
+                        <p className="font-serif-display text-xl font-semibold">{dailyStats.prioDone}/{dailyStats.prioTotal}</p>
+                        <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>Priorities</p>
+                      </div>
+                      <div className="rounded-xl p-2.5 text-center" style={{ background: 'var(--surface-alt)' }}>
+                        <p className="font-serif-display text-xl font-semibold">{dailyStats.taskDone}/{dailyStats.taskTotal}</p>
+                        <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>Tasks</p>
+                      </div>
+                      <div className="rounded-xl p-2.5 text-center" style={{ background: 'var(--surface-alt)' }}>
+                        <p className="font-serif-display text-xl font-semibold">{dailyStats.habitDone}/{dailyStats.habitTotal}</p>
+                        <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>Habits</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Top 3 Priorities + Energy + Water/Sleep */}
+                <div className="grid md:grid-cols-2 gap-5">
+                  <div className="card p-5">
+                    <h3 className="font-serif-display text-xl mb-3">Top 3 Priorities</h3>
+                    <div className="space-y-2.5">
+                      {data.todayPriorities.map(p => (
+                        <div key={p.id} className="flex items-center gap-2.5">
+                          <input
+                            type="checkbox" checked={p.done}
+                            onChange={() => setData(prev => ({ ...prev, todayPriorities: prev.todayPriorities.map(x => x.id === p.id ? { ...x, done: !x.done } : x) }))}
+                            className="w-4 h-4 accent-[#9E6B7B] cursor-pointer"
+                          />
+                          <input
+                            value={p.text}
+                            onChange={(e) => setData(prev => ({ ...prev, todayPriorities: prev.todayPriorities.map(x => x.id === p.id ? { ...x, text: e.target.value } : x) }))}
+                            className={`flex-1 text-sm bg-transparent border-b border-transparent focus:border-[var(--border)] outline-none py-1 ${p.done ? 'line-through opacity-60' : ''}`}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="card p-5 space-y-4">
+                    <div>
+                      <div className="flex justify-between items-center mb-1">
+                        <h3 className="font-serif-display text-xl">Today's Energy</h3>
+                        <span className="font-serif-display text-2xl font-semibold">{data.dailyEnergy[todayDayIdx]}%</span>
+                      </div>
+                      <input
+                        type="range" min="1" max="100" value={data.dailyEnergy[todayDayIdx]}
+                        onChange={(e) => {
+                          const val = Number(e.target.value);
+                          setData(prev => ({ ...prev, dailyEnergy: prev.dailyEnergy.map((v, i) => i === todayDayIdx ? val : v) }));
+                        }}
+                        className="w-full accent-[#C98A8B] cursor-pointer"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-3 pt-1">
+                      <div className="p-2.5 rounded-xl flex items-center justify-between" style={{ background: 'var(--surface-alt)' }}>
+                        <span className="text-xs">Water</span>
+                        <div className="flex items-center gap-1.5">
+                          <button onClick={() => setData(p => ({ ...p, waterGlasses: Math.max(0, (p.waterGlasses || 0) - 1) }))} className="w-5 h-5 rounded-full border text-xs">-</button>
+                          <span className="text-xs font-semibold w-6 text-center">{data.waterGlasses || 0}</span>
+                          <button onClick={() => setData(p => ({ ...p, waterGlasses: Math.min(20, (p.waterGlasses || 0) + 1) }))} className="w-5 h-5 rounded-full border text-xs">+</button>
+                        </div>
+                      </div>
+                      <div className="p-2.5 rounded-xl flex items-center justify-between" style={{ background: 'var(--surface-alt)' }}>
+                        <span className="text-xs">Sleep (hrs)</span>
+                        <input
+                          type="number" step="0.5" min="0" max="16"
+                          value={data.sleepHours ?? 7.5}
+                          onChange={(e) => setData(p => ({ ...p, sleepHours: Number(e.target.value) }))}
+                          className="w-12 text-xs font-semibold text-right bg-transparent outline-none"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Personalized Daily Task Organizer */}
+                <div className="card p-5">
+                  <h3 className="font-serif-display text-2xl mb-3">Daily Task Organizer</h3>
+                  <form onSubmit={addTask} className="flex flex-col sm:flex-row gap-2 mb-4">
+                    <input
+                      value={newTaskText} onChange={e => setNewTaskText(e.target.value)}
+                      placeholder="Add a task for today..."
+                      className="flex-1 text-sm px-3 py-2 rounded-xl border outline-none bg-transparent"
+                      style={{ borderColor: 'var(--border)' }}
+                    />
+                    <select
+                      value={newTaskArea} onChange={e => setNewTaskArea(e.target.value)}
+                      className="text-xs px-2.5 py-2 rounded-xl border bg-transparent outline-none"
+                      style={{ borderColor: 'var(--border)', color: 'var(--text)' }}
+                    >
+                      {LIFE_AREAS.map(a => <option key={a.id} value={a.id}>{a.id}</option>)}
+                    </select>
+                    <select
+                      value={newTaskPriority} onChange={e => setNewTaskPriority(e.target.value)}
+                      className="text-xs px-2.5 py-2 rounded-xl border bg-transparent outline-none"
+                      style={{ borderColor: 'var(--border)', color: 'var(--text)' }}
+                    >
+                      {['High', 'Medium', 'Low'].map(pr => <option key={pr} value={pr}>{pr}</option>)}
+                    </select>
+                    <button type="submit" className="px-4 py-2 rounded-xl text-xs font-medium" style={{ background: 'var(--accent)', color: 'var(--accent-text)' }}>
+                      + Add
+                    </button>
+                  </form>
+
+                  <div className="space-y-2">
+                    {data.tasks.map(t => (
+                      <div key={t.id} className="flex items-center justify-between gap-2 p-2.5 rounded-xl border" style={{ borderColor: 'var(--border)', background: 'var(--surface-alt)' }}>
+                        <label className="flex items-center gap-2.5 flex-1 cursor-pointer">
+                          <input
+                            type="checkbox" checked={t.done}
+                            onChange={() => setData(prev => ({ ...prev, tasks: prev.tasks.map(x => x.id === t.id ? { ...x, done: !x.done } : x) }))}
+                            className="w-4 h-4 accent-[#9CAF98]"
+                          />
+                          <span className={`text-sm ${t.done ? 'line-through opacity-55' : ''}`}>{t.text}</span>
+                        </label>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <span className="text-[10px] px-2 py-0.5 rounded-full" style={{ background: 'var(--surface)', color: 'var(--text-muted)' }}>{t.priority}</span>
+                          <span className="text-[10px] px-2 py-0.5 rounded-full text-white" style={{ background: LIFE_AREAS.find(a => a.id === t.area)?.color || '#C98A8B' }}>{t.area.split(' ')[0]}</span>
+                          <button onClick={() => setData(prev => ({ ...prev, tasks: prev.tasks.filter(x => x.id !== t.id) }))} className="text-xs px-1.5 opacity-60 hover:opacity-100">×</button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* WEEK */}
+            {activeTab === 'Week' && (
+              <div className="card p-5">
+                <h2 className="font-serif-display text-2xl mb-4">Weekly Focus Overview</h2>
+                <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  {data.weeklyFocus.map((item, idx) => (
+                    <div key={item.day} className="p-3.5 rounded-xl border" style={{ borderColor: 'var(--border)', background: idx === todayDayIdx ? 'var(--surface-alt)' : 'transparent' }}>
+                      <p className="text-xs font-semibold mb-1.5" style={{ color: 'var(--text-muted)' }}>{item.day}{idx === todayDayIdx ? ' · Today' : ''}</p>
+                      <input
+                        value={item.focus}
+                        onChange={(e) => setData(prev => ({ ...prev, weeklyFocus: prev.weeklyFocus.map((w, i) => i === idx ? { ...w, focus: e.target.value } : w) }))}
+                        className="w-full text-sm font-medium bg-transparent border-b outline-none pb-1 mb-2"
+                        style={{ borderColor: 'var(--border)' }}
+                      />
+                      <textarea
+                        value={item.note}
+                        onChange={(e) => setData(prev => ({ ...prev, weeklyFocus: prev.weeklyFocus.map((w, i) => i === idx ? { ...w, note: e.target.value } : w) }))}
+                        placeholder="Key task or note..."
+                        rows={2}
+                        className="w-full text-xs bg-transparent outline-none resize-none"
+                        style={{ color: 'var(--text-muted)' }}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* HABITS */}
+            {activeTab === 'Habits' && (
+              <div className="space-y-5">
+                <div className="grid sm:grid-cols-2 gap-5">
+                  <div className="card p-5 flex items-center justify-between">
+                    <div>
+                      <p className="text-xs uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>Habits This Week</p>
+                      <p className="font-serif-display text-4xl font-semibold">{weeklyHabitPct}%</p>
+                      <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>{weeklyHabitPct >= 70 ? 'Beautiful momentum' : 'Keep building gently'}</p>
+                    </div>
+                    <div className="w-20 h-20 rounded-full flex items-center justify-center border-4 font-serif-display text-xl" style={{ borderColor: '#C98A8B' }}>
+                      {weeklyHabitPct}%
+                    </div>
+                  </div>
+
+                  <div className="card p-5">
+                    <div className="flex justify-between items-center mb-3">
+                      <p className="text-xs uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>Weekly Energy</p>
+                      <span className="font-serif-display text-2xl font-semibold">{avgEnergy}% avg</span>
+                    </div>
+                    <div className="flex items-end justify-between gap-2 h-20">
+                      {data.dailyEnergy.map((val, i) => (
+                        <div key={i} className="flex-1 flex flex-col items-center gap-1 h-full justify-end">
+                          <div className="w-full rounded-t-lg transition-all" style={{ height: `${val}%`, background: 'linear-gradient(to top, #D4AF7A, #C98A8B)' }} />
+                          <span className="text-[10px]" style={{ color: 'var(--text-muted)' }}>{DAYS[i]}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="card p-5 overflow-x-auto">
+                  <div className="flex flex-wrap justify-between items-center gap-2 mb-4">
+                    <h3 className="font-serif-display text-2xl">Weekly Habit Tracker</h3>
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        if (!newHabitName.trim()) return;
+                        setData(prev => ({ ...prev, habits: [...prev.habits, { id: Date.now(), name: newHabitName.trim(), area: 'Other', days: Array(7).fill(false) }] }));
+                        setNewHabitName('');
+                      }}
+                      className="flex gap-1.5"
+                    >
+                      <input value={newHabitName} onChange={e => setNewHabitName(e.target.value)} placeholder="New habit..." className="text-xs px-3 py-1.5 rounded-full border bg-transparent outline-none" style={{ borderColor: 'var(--border)' }} />
+                      <button type="submit" className="text-xs px-3 py-1.5 rounded-full" style={{ background: 'var(--accent)', color: 'var(--accent-text)' }}>Add</button>
+                    </form>
+                  </div>
+                  <table className="w-full text-sm min-w-[460px]">
+                    <thead>
+                      <tr className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                        <th className="text-left pb-2">Habit</th>
+                        {DAYS.map(d => <th key={d} className="pb-2 font-medium">{d}</th>)}
+                        <th className="pb-2"></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.habits.map(h => (
+                        <tr key={h.id} className="border-t" style={{ borderColor: 'var(--border)' }}>
+                          <td className="py-2.5 pr-2 font-medium">{h.name}</td>
+                          {h.days.map((done, i) => (
+                            <td key={i} className="py-2.5 text-center">
+                              <button
+                                onClick={() => toggleHabitDay(h.id, i)}
+                                className="w-6 h-6 rounded-full border transition-all"
+                                style={{ background: done ? '#C98A8B' : 'transparent', borderColor: done ? '#C98A8B' : 'var(--border)', color: '#fff', fontSize: '11px' }}
+                              >
+                                {done ? '✓' : ''}
+                              </button>
+                            </td>
+                          ))}
+                          <td className="py-2.5 text-right">
+                            <button onClick={() => setData(prev => ({ ...prev, habits: prev.habits.filter(x => x.id !== h.id) }))} className="text-xs opacity-50 hover:opacity-100">×</button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {/* GOALS */}
+            {activeTab === 'Goals' && (
+              <div className="space-y-5">
+                <div className="card p-5">
+                  <h2 className="font-serif-display text-2xl mb-3">My {selectedYear} Goals</h2>
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (!newGoalTitle.trim()) return;
+                      setData(prev => ({ ...prev, goals: [...prev.goals, { id: Date.now(), title: newGoalTitle.trim(), area: newGoalArea, progress: 0 }] }));
+                      setNewGoalTitle('');
+                    }}
+                    className="flex flex-col sm:flex-row gap-2 mb-5"
+                  >
+                    <input value={newGoalTitle} onChange={e => setNewGoalTitle(e.target.value)} placeholder="Add a new goal..." className="flex-1 text-sm px-3 py-2 rounded-xl border bg-transparent outline-none" style={{ borderColor: 'var(--border)' }} />
+                    <select value={newGoalArea} onChange={e => setNewGoalArea(e.target.value)} className="text-xs px-3 py-2 rounded-xl border bg-transparent outline-none" style={{ borderColor: 'var(--border)', color: 'var(--text)' }}>
+                      {LIFE_AREAS.map(a => <option key={a.id} value={a.id}>{a.id}</option>)}
+                    </select>
+                    <button type="submit" className="text-xs px-4 py-2 rounded-xl" style={{ background: 'var(--accent)', color: 'var(--accent-text)' }}>Add Goal</button>
+                  </form>
+
+                  <div className="space-y-4">
+                    {data.goals.map(g => {
+                      const col = LIFE_AREAS.find(a => a.id === g.area)?.color || '#C98A8B';
+                      return (
+                        <div key={g.id} className="p-3.5 rounded-xl border" style={{ borderColor: 'var(--border)' }}>
+                          <div className="flex justify-between items-center gap-2 mb-1">
+                            <div>
+                              <span className="text-[10px] px-2 py-0.5 rounded-full text-white mr-2" style={{ background: col }}>{g.area}</span>
+                              <span className="text-sm font-medium">{g.title}</span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="font-serif-display text-lg font-semibold">{g.progress}%</span>
+                              <button onClick={() => setData(prev => ({ ...prev, goals: prev.goals.filter(x => x.id !== g.id) }))} className="text-xs opacity-50 hover:opacity-100">×</button>
+                            </div>
+                          </div>
+                          <input
+                            type="range" min="0" max="100" value={g.progress}
+                            onChange={(e) => setData(prev => ({ ...prev, goals: prev.goals.map(x => x.id === g.id ? { ...x, progress: Number(e.target.value) } : x) }))}
+                            className="w-full cursor-pointer" style={{ accentColor: col }}
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="card p-5">
+                  <h3 className="font-serif-display text-xl mb-3">How {selectedYear} Feels</h3>
+                  <div className="flex flex-wrap gap-2">
+                    {data.feelings.map(f => {
+                      const active = data.activeFeelings.includes(f);
+                      return (
+                        <button
+                          key={f}
+                          onClick={() => setData(prev => ({ ...prev, activeFeelings: active ? prev.activeFeelings.filter(x => x !== f) : [...prev.activeFeelings, f] }))}
+                          className="px-3.5 py-1.5 rounded-full text-xs italic font-serif-display border transition-all"
+                          style={{ background: active ? 'var(--accent)' : 'transparent', color: active ? 'var(--accent-text)' : 'var(--text)', borderColor: 'var(--border)' }}
+                        >
+                          {f}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* VISION */}
+            {activeTab === 'Vision' && (
+              <div className="space-y-5">
+                <div className="card p-5">
+                  <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
+                    <h2 className="font-serif-display text-2xl">My Vision Board</h2>
+                    <div className="flex flex-wrap gap-2 items-center">
+                      <input value={visionTitle} onChange={e => setVisionTitle(e.target.value)} placeholder="Caption..." className="text-xs px-2.5 py-1.5 rounded-full border bg-transparent outline-none w-28" style={{ borderColor: 'var(--border)' }} />
+                      <select value={visionArea} onChange={e => setVisionArea(e.target.value)} className="text-xs px-2 py-1.5 rounded-full border bg-transparent outline-none" style={{ borderColor: 'var(--border)', color: 'var(--text)' }}>
+                        {LIFE_AREAS.map(a => <option key={a.id} value={a.id}>{a.id}</option>)}
+                      </select>
+                      <label className="text-xs px-3 py-1.5 rounded-full cursor-pointer" style={{ background: 'var(--accent)', color: 'var(--accent-text)' }}>
+                        + Upload Photo
+                        <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
+                      </label>
+                    </div>
+                  </div>
+
+                  <div className="flex gap-1.5 overflow-x-auto hide-scroll mb-4">
+                    {['All', ...LIFE_AREAS.map(a => a.id)].map(cat => (
+                      <button
+                        key={cat} onClick={() => setVisionFilter(cat)}
+                        className="text-xs px-3 py-1 rounded-full border whitespace-nowrap"
+                        style={{ background: visionFilter === cat ? 'var(--surface-alt)' : 'transparent', borderColor: 'var(--border)' }}
+                      >
+                        {cat}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                    {data.visionItems.filter(v => visionFilter === 'All' || v.area === visionFilter).map(v => (
+                      <div key={v.id} className="relative rounded-2xl overflow-hidden aspect-[4/5] group border" style={{ borderColor: 'var(--border)' }}>
+                        <img src={v.img} alt={v.title} className="w-full h-full object-cover" />
+                        <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/70 to-transparent text-white">
+                          <p className="font-serif-display text-lg leading-tight">{v.title}</p>
+                          <p className="text-[10px] opacity-80">{v.area}</p>
+                        </div>
+                        <button
+                          onClick={() => setData(prev => ({ ...prev, visionItems: prev.visionItems.filter(x => x.id !== v.id) }))}
+                          className="absolute top-2 right-2 w-6 h-6 rounded-full bg-black/60 text-white text-xs"
+                        >×</button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="card p-5">
+                  <p className="text-xs uppercase tracking-wider mb-2" style={{ color: 'var(--text-muted)' }}>Identity Statement</p>
+                  <textarea
+                    value={data.identityStatement}
+                    onChange={(e) => setData(prev => ({ ...prev, identityStatement: e.target.value }))}
+                    rows={2}
+                    className="w-full font-serif-display italic text-xl bg-transparent outline-none resize-none"
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* JOURNAL */}
+            {activeTab === 'Journal' && (
+              <div className="card p-5 space-y-4">
+                <h2 className="font-serif-display text-2xl">Journal & Manifestations</h2>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!newJournalText.trim()) return;
+                    setData(prev => ({ ...prev, journal: [{ id: Date.now(), date: new Date().toLocaleString(), type: newJournalType, text: newJournalText.trim() }, ...prev.journal] }));
+                    setNewJournalText('');
+                  }}
+                  className="space-y-2.5"
+                >
+                  <div className="flex gap-2">
+                    {['Daily Reflection', 'Manifestation', 'Monthly Review'].map(type => (
+                      <button
+                        key={type} type="button" onClick={() => setNewJournalType(type)}
+                        className="text-xs px-3 py-1 rounded-full border"
+                        style={{ background: newJournalType === type ? 'var(--accent)' : 'transparent', color: newJournalType === type ? 'var(--accent-text)' : 'var(--text)', borderColor: 'var(--border)' }}
+                      >
+                        {type}
+                      </button>
+                    ))}
+                  </div>
+                  <textarea
+                    value={newJournalText} onChange={e => setNewJournalText(e.target.value)}
+                    placeholder="Write your thoughts, gratitude, or intentions..."
+                    rows={3}
+                    className="w-full text-sm p-3 rounded-xl border bg-transparent outline-none resize-none"
+                    style={{ borderColor: 'var(--border)' }}
+                  />
+                  <button type="submit" className="text-xs px-4 py-2 rounded-full" style={{ background: 'var(--accent)', color: 'var(--accent-text)' }}>
+                    Save Entry
+                  </button>
+                </form>
+
+                <div className="space-y-3 pt-2">
+                  {data.journal.map(entry => (
+                    <div key={entry.id} className="p-4 rounded-xl border" style={{ borderColor: 'var(--border)', background: 'var(--surface-alt)' }}>
+                      <div className="flex justify-between items-center text-[11px] mb-1.5" style={{ color: 'var(--text-muted)' }}>
+                        <span className="font-medium">{entry.type} · {entry.date}</span>
+                        <button onClick={() => setData(prev => ({ ...prev, journal: prev.journal.filter(x => x.id !== entry.id) }))} className="hover:opacity-100">×</button>
+                      </div>
+                      <p className="text-sm whitespace-pre-wrap">{entry.text}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </main>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
