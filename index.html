@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FBF9F6" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <title>Masterplan — Lifelong Life Planner</title>
 
   <link rel="manifest" href="manifest.json" />
@@ -232,7 +233,7 @@
       journal: [
         { id: 1, date: new Date().toLocaleDateString(), type: 'Manifestation', text: `I am welcoming ${year} with clarity, steady discipline, and peace of mind.` }
       ],
-      weeklyFocus: DAYS.map((d, i) => ({ day: d, focus: i < 5 ? 'Deep Work ' : 'Rest & Reset', note: '' }))
+      weeklyFocus: DAYS.map((d, i) => ({ day: d, focus: i < 5 ? 'Deep Work' : 'Rest & Reset', note: '' }))
     });
 
     const applyDailyResetIfNeeded = (loaded, todayDayIdx) => {
@@ -263,7 +264,6 @@
       const [theme, setTheme] = useState(() => localStorage.getItem('mp_theme') || 'linen');
       const [showThemeMenu, setShowThemeMenu] = useState(false);
 
-      // Fresh key v2 so old cached 5-habit/80%-energy sample data does not linger
       const storageKey = `mp_data_v2_${selectedYear}`;
       const [data, setData] = useState(() => {
         try {
@@ -504,7 +504,7 @@
 
           {/* Main Content */}
           <main className="flex-1 max-w-5xl w-full mx-auto px-4 py-6 fade-in">
-            {/* OVERVIEW (Clean, no Edit Orbit button) */}
+            {/* OVERVIEW */}
             {activeTab === 'Overview' && (
               <div className="min-h-[72vh] flex flex-col items-center justify-center relative text-center py-6">
                 <div className="orbit-container">
@@ -979,7 +979,7 @@
                 </div>
 
                 <div className="card p-5">
-                  <p className="text-xs uppercase tracking-wider mb-2" style={{ color: 'var(--text-muted)' }}>My Thoughts 💭 </p>
+                  <p className="text-xs uppercase tracking-wider mb-2" style={{ color: 'var(--text-muted)' }}>My Intention</p>
                   <textarea
                     value={data.identityStatement}
                     onChange={(e) => setData(prev => ({ ...prev, identityStatement: e.target.value }))}
