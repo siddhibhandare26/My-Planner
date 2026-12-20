@@ -184,7 +184,7 @@
     const TABS = ['Overview', 'Today', 'Week', 'Habits', 'Goals', 'Vision', 'Journal'];
     const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-    const DEFAULT_ORBIT_LINKS = [
+    const ORBIT_LINKS = [
       { id: 'Today', label: 'Daily Plan', tab: 'Today', angle: 0 },
       { id: 'Week', label: 'Weekly Plan', tab: 'Week', angle: 60 },
       { id: 'Habits', label: 'Habits', tab: 'Habits', angle: 120 },
@@ -201,18 +201,15 @@
     const createDefaultData = (year) => ({
       year,
       lastActiveDate: getLocalDateKey(),
-      orbitLinks: DEFAULT_ORBIT_LINKS,
       identityStatement: `A calm, focused version of myself in ${year} who honors daily rituals and creates meaningful work.`,
       habits: [
         { id: 1, name: 'Morning hydration & sunlight', area: 'Health & Wellness', days: [false, false, false, false, false, false, false] },
-        { id: 2, name: 'Deep focus work (90 min)', area: 'Career', days: [false, false, false, false, false, false, false] },
-        { id: 3, name: 'Evening walk or movement', area: 'Health & Wellness', days: [false, false, false, false, false, false, false] },
-        { id: 4, name: 'Read or learn 20 minutes', area: 'Identity & Environments', days: [false, false, false, false, false, false, false] },
-        { id: 5, name: 'Gratitude & connection note', area: 'Love', days: [false, false, false, false, false, false, false] }
+        { id: 2, name: 'Deep focus work (90 min)', area: 'Career', days: [false, false, false, false, false, false, false] }
       ],
       dailyEnergy: [0, 0, 0, 0, 0, 0, 0],
       waterGlasses: 0,
       sleepHours: 0,
+      customTrackers: [],
       todayPriorities: [
         { id: 1, text: 'Complete my #1 meaningful milestone', done: false },
         { id: 2, text: 'Move my body for 30+ minutes', done: false },
@@ -220,22 +217,17 @@
       ],
       tasks: [
         { id: 1, text: 'Review weekly goals & calendar', area: 'Career', priority: 'High', done: false },
-        { id: 2, text: 'Plan nourishing meals for tomorrow', area: 'Health & Wellness', priority: 'Medium', done: false },
-        { id: 3, text: 'Send a thoughtful check-in message', area: 'Love', priority: 'Low', done: false }
+        { id: 2, text: 'Plan nourishing meals for tomorrow', area: 'Health & Wellness', priority: 'Medium', done: false }
       ],
       goals: [
         { id: 1, title: 'Build a standout portfolio & career skills', area: 'Career', progress: 0 },
-        { id: 2, title: 'Maintain a consistent 4x/week fitness routine', area: 'Health & Wellness', progress: 0 },
-        { id: 3, title: 'Nurture deep, supportive friendships & family bonds', area: 'Love', progress: 0 },
-        { id: 4, title: 'Design a calm, inspiring living & study space', area: 'Identity & Environments', progress: 0 }
+        { id: 2, title: 'Maintain a consistent 4x/week fitness routine', area: 'Health & Wellness', progress: 0 }
       ],
       feelings: ['radiant', 'calm', 'grounded', 'inspired', 'focused', 'abundant', 'proud', 'playful'],
-      activeFeelings: ['calm', 'focused', 'inspired'],
+      activeFeelings: ['calm', 'focused'],
       visionItems: [
         { id: 1, area: 'Career', title: 'Focused Momentum', img: 'https://images.unsplash.com/photo-1499750310107-5fef28a66643?auto=format&fit=crop&w=600&q=80' },
-        { id: 2, area: 'Health & Wellness', title: 'Calm Rituals', img: 'https://images.unsplash.com/photo-1545205597-3d9d02c29597?auto=format&fit=crop&w=600&q=80' },
-        { id: 3, area: 'Identity & Environments', title: 'Warm Spaces', img: 'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=600&q=80' },
-        { id: 4, area: 'Love', title: 'Golden Evenings', img: 'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=600&q=80' }
+        { id: 2, area: 'Health & Wellness', title: 'Calm Rituals', img: 'https://images.unsplash.com/photo-1545205597-3d9d02c29597?auto=format&fit=crop&w=600&q=80' }
       ],
       journal: [
         { id: 1, date: new Date().toLocaleDateString(), type: 'Manifestation', text: `I am welcoming ${year} with clarity, steady discipline, and peace of mind.` }
@@ -251,6 +243,7 @@
         lastActiveDate: todayKey,
         waterGlasses: 0,
         sleepHours: 0,
+        customTrackers: (loaded.customTrackers || []).map(c => ({ ...c, value: 0 })),
         todayPriorities: (loaded.todayPriorities || []).map(p => ({ ...p, done: false })),
         tasks: (loaded.tasks || []).map(t => ({ ...t, done: false })),
         habits: (loaded.habits || []).map(h => ({
@@ -269,12 +262,12 @@
       const [activeTab, setActiveTab] = useState('Overview');
       const [theme, setTheme] = useState(() => localStorage.getItem('mp_theme') || 'linen');
       const [showThemeMenu, setShowThemeMenu] = useState(false);
-      const [editingOrbit, setEditingOrbit] = useState(false);
 
-      const storageKey = `mp_data_${selectedYear}`;
+      // Fresh key v2 so old cached 5-habit/80%-energy sample data does not linger
+      const storageKey = `mp_data_v2_${selectedYear}`;
       const [data, setData] = useState(() => {
         try {
-          const saved = localStorage.getItem(`mp_data_${currentPhoneYear}`);
+          const saved = localStorage.getItem(`mp_data_v2_${currentPhoneYear}`);
           const base = saved
             ? { ...createDefaultData(currentPhoneYear), ...JSON.parse(saved) }
             : createDefaultData(currentPhoneYear);
@@ -296,7 +289,6 @@
         }
       }, [selectedYear]);
 
-      // Automatically reset to 0 when the date rolls over while the app is open
       useEffect(() => {
         const timer = setInterval(() => {
           const todayKey = getLocalDateKey();
@@ -378,6 +370,7 @@
       const [newTaskArea, setNewTaskArea] = useState('Career');
       const [newTaskPriority, setNewTaskPriority] = useState('Medium');
       const [newHabitName, setNewHabitName] = useState('');
+      const [newTrackerName, setNewTrackerName] = useState('');
       const [newGoalTitle, setNewGoalTitle] = useState('');
       const [newGoalArea, setNewGoalArea] = useState('Career');
       const [newJournalText, setNewJournalText] = useState('');
@@ -413,6 +406,16 @@
         setNewTaskText('');
       };
 
+      const addCustomTracker = (e) => {
+        e.preventDefault();
+        if (!newTrackerName.trim()) return;
+        setData(prev => ({
+          ...prev,
+          customTrackers: [...(prev.customTrackers || []), { id: Date.now(), name: newTrackerName.trim(), value: 0 }]
+        }));
+        setNewTrackerName('');
+      };
+
       const handleImageUpload = (e) => {
         const file = e.target.files[0];
         if (!file) return;
@@ -426,8 +429,6 @@
         };
         reader.readAsDataURL(file);
       };
-
-      const orbitLinks = data.orbitLinks && data.orbitLinks.length ? data.orbitLinks : DEFAULT_ORBIT_LINKS;
 
       return (
         <div className="min-h-screen flex flex-col">
@@ -503,15 +504,14 @@
 
           {/* Main Content */}
           <main className="flex-1 max-w-5xl w-full mx-auto px-4 py-6 fade-in">
-            {/* OVERVIEW with Editable Moving Orbital Tabs */}
+            {/* OVERVIEW (Clean, no Edit Orbit button) */}
             {activeTab === 'Overview' && (
               <div className="min-h-[72vh] flex flex-col items-center justify-center relative text-center py-6">
                 <div className="orbit-container">
                   <div className="w-56 h-56 sm:w-80 sm:h-80 rounded-full aura-ring absolute pointer-events-none" />
 
-                  {/* Rotating Orbital Ring */}
                   <div className="orbit-ring">
-                    {orbitLinks.map((item) => (
+                    {ORBIT_LINKS.map((item) => (
                       <div
                         key={item.id}
                         className="orbit-item"
@@ -529,44 +529,11 @@
                     ))}
                   </div>
 
-                  {/* Center Title */}
                   <div className="relative z-10 flex flex-col items-center pointer-events-none">
                     <p className="text-xs uppercase tracking-[0.3em] mb-1" style={{ color: 'var(--text-muted)' }}>Your</p>
                     <h1 className="font-serif-display text-6xl sm:text-8xl font-normal leading-none mb-1">{selectedYear}</h1>
                     <p className="font-serif-display italic text-2xl sm:text-3xl" style={{ color: 'var(--text-muted)' }}>Masterplan</p>
                   </div>
-                </div>
-
-                {/* Edit Orbiting Tab Labels */}
-                <div className="mt-6 flex flex-col items-center gap-2">
-                  <button
-                    onClick={() => setEditingOrbit(!editingOrbit)}
-                    className="text-xs px-3.5 py-1.5 rounded-full border"
-                    style={{ background: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--text-muted)' }}
-                  >
-                    {editingOrbit ? 'Done editing tabs' : 'Edit orbiting tabs'}
-                  </button>
-
-                  {editingOrbit && (
-                    <div className="card p-4 w-full max-w-sm mt-2 space-y-2 text-left">
-                      {orbitLinks.map((item) => (
-                        <div key={item.id} className="flex items-center gap-2">
-                          <span className="text-[11px] w-16 shrink-0" style={{ color: 'var(--text-muted)' }}>{item.tab}:</span>
-                          <input
-                            value={item.label}
-                            onChange={(e) => setData(prev => ({
-                              ...prev,
-                              orbitLinks: (prev.orbitLinks || DEFAULT_ORBIT_LINKS).map(l =>
-                                l.id === item.id ? { ...l, label: e.target.value } : l
-                              )
-                            }))}
-                            className="flex-1 text-xs px-2.5 py-1.5 rounded-lg border bg-transparent outline-none"
-                            style={{ borderColor: 'var(--border)' }}
-                          />
-                        </div>
-                      ))}
-                    </div>
-                  )}
                 </div>
               </div>
             )}
@@ -611,7 +578,7 @@
                   </div>
                 </div>
 
-                {/* Editable Priorities + Energy/Water/Sleep */}
+                {/* Editable Priorities + Today's Energy with Add/Remove Trackers */}
                 <div className="grid md:grid-cols-2 gap-5">
                   <div className="card p-5">
                     <h3 className="font-serif-display text-xl mb-3">Today's Priorities</h3>
@@ -662,12 +629,13 @@
                         className="w-full accent-[#C98A8B] cursor-pointer"
                       />
                     </div>
-                    <div className="grid grid-cols-2 gap-3 pt-1">
+
+                    <div className="grid grid-cols-2 gap-2.5">
                       <div className="p-2.5 rounded-xl flex items-center justify-between" style={{ background: 'var(--surface-alt)' }}>
                         <span className="text-xs">Water</span>
                         <div className="flex items-center gap-1.5">
                           <button onClick={() => setData(p => ({ ...p, waterGlasses: Math.max(0, (p.waterGlasses || 0) - 1) }))} className="w-5 h-5 rounded-full border text-xs">-</button>
-                          <span className="text-xs font-semibold w-6 text-center">{data.waterGlasses || 0}</span>
+                          <span className="text-xs font-semibold w-5 text-center">{data.waterGlasses || 0}</span>
                           <button onClick={() => setData(p => ({ ...p, waterGlasses: Math.min(20, (p.waterGlasses || 0) + 1) }))} className="w-5 h-5 rounded-full border text-xs">+</button>
                         </div>
                       </div>
@@ -680,11 +648,33 @@
                           className="w-12 text-xs font-semibold text-right bg-transparent outline-none"
                         />
                       </div>
+
+                      {(data.customTrackers || []).map(tr => (
+                        <div key={tr.id} className="p-2.5 rounded-xl flex items-center justify-between gap-1" style={{ background: 'var(--surface-alt)' }}>
+                          <span className="text-xs truncate">{tr.name}</span>
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button onClick={() => setData(p => ({ ...p, customTrackers: p.customTrackers.map(x => x.id === tr.id ? { ...x, value: Math.max(0, x.value - 1) } : x) }))} className="w-5 h-5 rounded-full border text-xs">-</button>
+                            <span className="text-xs font-semibold w-4 text-center">{tr.value}</span>
+                            <button onClick={() => setData(p => ({ ...p, customTrackers: p.customTrackers.map(x => x.id === tr.id ? { ...x, value: x.value + 1 } : x) }))} className="w-5 h-5 rounded-full border text-xs">+</button>
+                            <button onClick={() => setData(p => ({ ...p, customTrackers: p.customTrackers.filter(x => x.id !== tr.id) }))} className="text-xs ml-1 opacity-60 hover:opacity-100" title="Remove">×</button>
+                          </div>
+                        </div>
+                      ))}
                     </div>
+
+                    <form onSubmit={addCustomTracker} className="flex gap-2">
+                      <input
+                        value={newTrackerName} onChange={e => setNewTrackerName(e.target.value)}
+                        placeholder="Add tracker (e.g., Steps, Tea)..."
+                        className="flex-1 text-xs px-3 py-1.5 rounded-xl border bg-transparent outline-none"
+                        style={{ borderColor: 'var(--border)' }}
+                      />
+                      <button type="submit" className="text-xs px-3 py-1.5 rounded-xl" style={{ background: 'var(--accent)', color: 'var(--accent-text)' }}>+ Add</button>
+                    </form>
                   </div>
                 </div>
 
-                {/* Fully Editable Daily Task Organizer */}
+                {/* Daily Task Organizer */}
                 <div className="card p-5">
                   <h3 className="font-serif-display text-2xl mb-3">Daily Task Organizer</h3>
                   <form onSubmit={addTask} className="flex flex-col sm:flex-row gap-2 mb-4">
@@ -782,7 +772,7 @@
               </div>
             )}
 
-            {/* HABITS (Add, Rename, Remove) */}
+            {/* HABITS */}
             {activeTab === 'Habits' && (
               <div className="space-y-5">
                 <div className="grid sm:grid-cols-2 gap-5">
@@ -790,7 +780,7 @@
                     <div>
                       <p className="text-xs uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>Habits This Week</p>
                       <p className="font-serif-display text-4xl font-semibold">{weeklyHabitPct}%</p>
-                      <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>{weeklyHabitPct >= 70 ? 'Beautiful momentum' : 'Keep building gently'}</p>
+                      <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>{weeklyHabitPct >= 70 ? 'Beautiful momentum' : 'Start gently, one day at a time'}</p>
                     </div>
                     <div className="w-20 h-20 rounded-full flex items-center justify-center border-4 font-serif-display text-xl" style={{ borderColor: '#C98A8B' }}>
                       {weeklyHabitPct}%
@@ -805,7 +795,7 @@
                     <div className="flex items-end justify-between gap-2 h-20">
                       {data.dailyEnergy.map((val, i) => (
                         <div key={i} className="flex-1 flex flex-col items-center gap-1 h-full justify-end">
-                          <div className="w-full rounded-t-lg transition-all" style={{ height: `${val}%`, background: 'linear-gradient(to top, #D4AF7A, #C98A8B)' }} />
+                          <div className="w-full rounded-t-lg transition-all" style={{ height: `${val}%`, background: val > 0 ? 'linear-gradient(to top, #D4AF7A, #C98A8B)' : 'var(--surface-alt)' }} />
                           <span className="text-[10px]" style={{ color: 'var(--text-muted)' }}>{DAYS[i]}</span>
                         </div>
                       ))}
@@ -829,7 +819,6 @@
                       <button type="submit" className="text-xs px-3 py-1.5 rounded-full" style={{ background: 'var(--accent)', color: 'var(--accent-text)' }}>+ Add</button>
                     </form>
                   </div>
-                  <p className="text-[11px] mb-3" style={{ color: 'var(--text-muted)' }}>Tap any habit name below to rename it directly.</p>
                   <table className="w-full text-sm min-w-[460px]">
                     <thead>
                       <tr className="text-xs" style={{ color: 'var(--text-muted)' }}>
